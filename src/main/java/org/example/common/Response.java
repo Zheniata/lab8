@@ -1,7 +1,10 @@
 package org.example.common;
 
+import org.example.common.models.Organization;
+
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 public class Response implements Serializable {
     @Serial
@@ -9,6 +12,7 @@ public class Response implements Serializable {
     private boolean success;
     private String message;
     private Object data;
+    private List<Organization> organizations;
     private User user;
 
     public Response(boolean success, String message, Object data, User user) {

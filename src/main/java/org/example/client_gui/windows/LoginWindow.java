@@ -212,7 +212,7 @@ public class LoginWindow extends JFrame {
 
             if (response.isSuccess()){
                 User user = response.getUser();
-                MainWindow mainWindow = new MainWindow(user);
+                MainWindow mainWindow = new MainWindow(user, clientNetworkManager);
                 mainWindow.setVisible(true);
                 this.dispose();
 
@@ -250,7 +250,7 @@ public class LoginWindow extends JFrame {
             }
 
             if (response.isSuccess()) {
-                JOptionPane.showMessageDialog(this, "Регистрация успешна! Теперь войдите.");
+                JOptionPane.showMessageDialog(this, "Регистрация успешна! Теперь войдите");
 
                 regLoginField.setText("");
                 regPasswordField.setText("");

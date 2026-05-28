@@ -7,6 +7,9 @@ import org.example.common.models.Organization;
 import org.example.server.manager.CollectionManager;
 
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class Show extends Command{
     CollectionManager collectionManager;
@@ -25,11 +28,13 @@ public class Show extends Command{
                 return new Response(true, "Коллекция пуста", null);
             }
 
-            String result = collectionManager.sort();
+            List<Organization> sortedList = collection.stream()
+                    .sorted(Comparator.comparing(Organization::getId))
+                    .collect(Collectors.toList());
 
-            int size = collectionManager.size();
+            return new Response(
+                    true, "Загружено " + sortedList.size() + " организаций", sortedList);
 
-            return new Response(true, "В коллекции " + size + " элемент/ов, отсортированный по id", result);
         } catch (Exception e){
             return new Response(false, "Ошибка: " + e.getMessage(), null);
         }
