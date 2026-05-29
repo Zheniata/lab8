@@ -1,5 +1,6 @@
 package org.example.common.models;
 
+import org.example.common.User;
 import org.example.common.util.Validator;
 
 import java.io.Serial;
@@ -18,6 +19,7 @@ public class Organization implements Comparable<Organization>, Serializable {
     private OrganizationType type;
     private Address officialAddress;
     private Long ownerId;
+    private String ownerUsername;
 
 
     public Organization() {
@@ -101,6 +103,14 @@ public class Organization implements Comparable<Organization>, Serializable {
 
     public void setOwnerId(Long ownerId) {
         this.ownerId = ownerId;
+    }
+
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
+    public void setOwnerUsername(String ownerUsername) {
+        this.ownerUsername = ownerUsername;
     }
 
     @Override

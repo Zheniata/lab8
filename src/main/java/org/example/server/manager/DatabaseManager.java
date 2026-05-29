@@ -204,6 +204,25 @@ public class DatabaseManager {
         }
     }
 
+    public User getUserById(Long userId) throws SQLException {
+        String query = "SELECT * FROM users WHERE id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setLong(1, userId);
+            ResultSet res = stmt.executeQuery();
+
+            if (res.next()) {
+                User user = new User(
+                        res.getLong("id"),
+                        res.getString("login"),
+                        res.getString("password_hash"),
+                        res.getString("salt")
+                );
+                return user;
+            }
+            return null;
+        }
+    }
+
     public void close() throws SQLException{
         connection.close();
     }

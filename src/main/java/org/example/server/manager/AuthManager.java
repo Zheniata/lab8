@@ -65,6 +65,15 @@ public class AuthManager {
         }
     }
 
+    public User getUserById(Long userId) {
+        try {
+            return databaseManager.getUserById(userId);
+        } catch (SQLException e) {
+            System.err.println("Ошибка получения пользователя по ID: " + e.getMessage());
+            return null;
+        }
+    }
+
 
     private String hashPassword(String password, String salt) {
         try {

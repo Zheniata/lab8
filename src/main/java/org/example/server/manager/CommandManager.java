@@ -14,7 +14,7 @@ public class CommandManager {
     public CommandManager(CollectionManager collectionManager, AuthManager authManager){
         commands.put("help", new Help());
         commands.put("info", new Info(collectionManager));
-        commands.put("show", new Show(collectionManager));
+        commands.put("show", new Show(collectionManager, authManager));
         commands.put("add", new Add(collectionManager));
         commands.put("update", new Update(collectionManager));
         commands.put("remove_by_id", new RemoveById(collectionManager));

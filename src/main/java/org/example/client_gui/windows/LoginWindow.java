@@ -4,262 +4,530 @@ import org.example.client.network.ClientNetworkManager;
 import org.example.common.Request;
 import org.example.common.Response;
 import org.example.common.User;
+import org.example.client_gui.services.ResourceManager;
 
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
+import java.util.Locale;
 
-public class LoginWindow extends JFrame {
+public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeListener {
+
+    // --- Поля ввода ---
     private JTextField loginField;
     private JPasswordField passwordField;
-    private JButton loginButton;
-
     private JTextField regLoginField;
     private JPasswordField regPasswordField;
+
+    // --- Кнопки ---
+    private JButton loginButton;
     private JButton registerButton;
+    private JButton switchToLoginBtn;
+    private JButton switchToRegisterBtn;
+    private JButton regSwitchToLoginBtn;
+    private JButton regSwitchToRegisterBtn;
 
-    private JButton btnLoginSwitch1;
-    private JButton btnRegisterSwitch1;
-    private JButton btnLoginSwitch2;
-    private JButton btnRegisterSwitch2;
+    // --- Лейблы (нужны для обновления текста без пересоздания) ---
+    private JLabel loginTitleLabel;
+    private JLabel loginSubtitleLabel;
+    private JLabel registerTitleLabel;
+    private JLabel registerSubtitleLabel;
+    private JLabel loginFieldLabel;
+    private JLabel loginPassLabel;
+    private JLabel regFieldLabel;
+    private JLabel regPassLabel;
+    private JLabel langLabelLogin;   // лейбл "Язык:" на панели входа
+    private JLabel langLabelReg;     // лейбл "Язык:" на панели регистрации
 
+    // --- Два отдельных комбо, по одному на каждую карточку ---
+    private JComboBox<String> languageComboLogin;
+    private JComboBox<String> languageComboReg;
+
+    // --- Layout ---
     private CardLayout cardLayout;
     private JPanel cardsPanel;
-    private JPanel loginPanel;
-    private JPanel registerPanel;
+    private JPanel loginSwitchPanel;
+    private JPanel registerSwitchPanel;
 
-    ClientNetworkManager clientNetworkManager;
+    // --- Сеть ---
+    private ClientNetworkManager clientNetworkManager;
 
-    public LoginWindow(){
-        this.setSize(400, 380);
-        this.setTitle("OrgManager");
+    // --- Флаг: мы сами меняем комбо, не пользователь ---
+    private boolean isUpdating = false;
+
+    private static final Color PRIMARY_COLOR = new Color(52, 152, 219);
+    private static final Color PRIMARY_DARK  = new Color(41, 128, 185);
+    private static final Color TEXT_COLOR    = new Color(60, 60, 60);
+
+    public LoginWindow() {
+        this.setSize(420, 560);
+        this.setTitle(ResourceManager.getString("app.title"));
         this.setLocationRelativeTo(null);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setResizable(false);
 
+        // Подключение к серверу — в фоне, чтобы не блокировать UI
         this.clientNetworkManager = new ClientNetworkManager("localhost", 12345);
-        this.clientNetworkManager.connect();
+        new Thread(() -> {
+            clientNetworkManager.connect();
+            System.out.println("Готово к работе");
+        }).start();
+
+        try {
+            ImageIcon icon = new ImageIcon(getClass().getResource(ResourceManager.getString("app.icon")));
+            this.setIconImage(icon.getImage());
+        } catch (Exception e) {
+            System.out.println("Не удалось загрузить иконку");
+        }
 
         this.cardLayout = new CardLayout();
         this.cardsPanel = new JPanel(cardLayout);
 
         initComponents();
-        setUpListener();
+        ResourceManager.addLocaleChangeListener(this);
 
         this.add(cardsPanel);
     }
 
-    private void initComponents(){
-        loginPanel = createLoginPanel();
-        registerPanel = createRegisterPanel();
+    // ─────────────────────────────────────────────────────────────────
+    //  Инициализация
+    // ─────────────────────────────────────────────────────────────────
 
-        cardsPanel.add(loginPanel, "login");
-        cardsPanel.add(registerPanel, "register");
-
+    private void initComponents() {
+        createSwitchButtons();
+        cardsPanel.add(createLoginPanel(), "login");
+        cardsPanel.add(createRegisterPanel(), "register");
         cardLayout.show(cardsPanel, "login");
     }
 
-    private JPanel createLoginPanel(){
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+    private void createSwitchButtons() {
+        // Кнопки на карточке ВХОДА
+        switchToLoginBtn = createSwitchButton(ResourceManager.getString("login.button"), true);
+        switchToLoginBtn.addActionListener(e -> cardLayout.show(cardsPanel, "login"));
 
-        JLabel title = new JLabel("OrgManager", JLabel.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 24));
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(title);
-        panel.add(Box.createRigidArea(new Dimension(0, 30)));
+        switchToRegisterBtn = createSwitchButton(ResourceManager.getString("register.button"), false);
+        switchToRegisterBtn.addActionListener(e -> cardLayout.show(cardsPanel, "register"));
 
-        panel.add(createLoginSwitchPanel());
-        panel.add(Box.createRigidArea(new Dimension(0, 30)));
+        loginSwitchPanel = new JPanel(new GridLayout(1, 2, 4, 4));
+        loginSwitchPanel.setMaximumSize(new Dimension(250, 40));
+        loginSwitchPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginSwitchPanel.setBackground(Color.WHITE);
+        loginSwitchPanel.add(switchToLoginBtn);
+        loginSwitchPanel.add(switchToRegisterBtn);
 
-        JLabel loginLabel = new JLabel("Логин:");
-        loginLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        loginLabel.setFont(new Font("Arial", Font.PLAIN, 14));
-        panel.add(loginLabel);
-        panel.add(Box.createRigidArea(new Dimension(0, 5)));
+        // Кнопки на карточке РЕГИСТРАЦИИ
+        regSwitchToLoginBtn = createSwitchButton(ResourceManager.getString("login.button"), false);
+        regSwitchToLoginBtn.addActionListener(e -> cardLayout.show(cardsPanel, "login"));
 
-        loginField = new JTextField(20);
-        loginField.setMaximumSize(new Dimension(250, 40));
-        loginField.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(loginField);
-        panel.add(Box.createRigidArea(new Dimension(0, 15)));
+        regSwitchToRegisterBtn = createSwitchButton(ResourceManager.getString("register.button"), true);
+        regSwitchToRegisterBtn.addActionListener(e -> cardLayout.show(cardsPanel, "register"));
 
-        JLabel passwordLabel = new JLabel("Пароль:");
-        passwordLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        passwordLabel.setFont(new Font("Arial", Font.PLAIN, 14));
-        panel.add(passwordLabel);
-        panel.add(Box.createRigidArea(new Dimension(0, 5)));
+        registerSwitchPanel = new JPanel(new GridLayout(1, 2, 4, 4));
+        registerSwitchPanel.setMaximumSize(new Dimension(250, 40));
+        registerSwitchPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        registerSwitchPanel.setBackground(Color.WHITE);
+        registerSwitchPanel.add(regSwitchToLoginBtn);
+        registerSwitchPanel.add(regSwitchToRegisterBtn);
+    }
 
-        passwordField = new JPasswordField(20);
-        passwordField.setMaximumSize(new Dimension(250, 40));
-        passwordField.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(passwordField);
-        panel.add(Box.createRigidArea(new Dimension(0, 30)));
+    // ─────────────────────────────────────────────────────────────────
+    //  Панель входа
+    // ─────────────────────────────────────────────────────────────────
 
-        loginButton = new JButton("Вход");
-        loginButton.setMaximumSize(new Dimension(250, 40));
+    private JPanel createLoginPanel() {
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        mainPanel.setBackground(Color.WHITE);
+
+        // Заголовок
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(PRIMARY_COLOR);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+
+        loginTitleLabel = new JLabel(ResourceManager.getString("login.button"));
+        loginTitleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        loginTitleLabel.setForeground(Color.WHITE);
+        headerPanel.add(loginTitleLabel, BorderLayout.NORTH);
+
+        loginSubtitleLabel = new JLabel(ResourceManager.getString("dialog.add.subtitle"));
+        loginSubtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        loginSubtitleLabel.setForeground(new Color(255, 255, 255, 200));
+        headerPanel.add(loginSubtitleLabel, BorderLayout.SOUTH);
+
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+        // Форма
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+
+        formPanel.add(loginSwitchPanel);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+
+        loginFieldLabel = new JLabel(ResourceManager.getString("field.login"));
+        loginFieldLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        loginFieldLabel.setForeground(TEXT_COLOR);
+        loginField = createTextField();
+        formPanel.add(createLabeledField(loginFieldLabel, loginField));
+        formPanel.add(Box.createRigidArea(new Dimension(0, 15)));
+
+        loginPassLabel = new JLabel(ResourceManager.getString("field.password"));
+        loginPassLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        loginPassLabel.setForeground(TEXT_COLOR);
+        passwordField = createPasswordField();
+        formPanel.add(createLabeledField(loginPassLabel, passwordField));
+        formPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+
+        loginButton = createPrimaryButton(ResourceManager.getString("login.button"));
         loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(loginButton);
+        loginButton.addActionListener(e -> onLoginClicked());
+        formPanel.add(loginButton);
 
+        formPanel.add(Box.createRigidArea(new Dimension(0, 25)));
+
+        // Селектор языка для этой карточки
+        formPanel.add(createLanguageSelectorFor(true));
+
+        mainPanel.add(formPanel, BorderLayout.CENTER);
+        return mainPanel;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  Панель регистрации
+    // ─────────────────────────────────────────────────────────────────
+
+    private JPanel createRegisterPanel() {
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        mainPanel.setBackground(Color.WHITE);
+
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(PRIMARY_COLOR);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+
+        registerTitleLabel = new JLabel(ResourceManager.getString("register.button"));
+        registerTitleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        registerTitleLabel.setForeground(Color.WHITE);
+        headerPanel.add(registerTitleLabel, BorderLayout.NORTH);
+
+        registerSubtitleLabel = new JLabel(ResourceManager.getString("dialog.edit.subtitle"));
+        registerSubtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        registerSubtitleLabel.setForeground(new Color(255, 255, 255, 200));
+        headerPanel.add(registerSubtitleLabel, BorderLayout.SOUTH);
+
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+
+        formPanel.add(registerSwitchPanel);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+
+        regFieldLabel = new JLabel(ResourceManager.getString("field.login"));
+        regFieldLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        regFieldLabel.setForeground(TEXT_COLOR);
+        regLoginField = createTextField();
+        formPanel.add(createLabeledField(regFieldLabel, regLoginField));
+        formPanel.add(Box.createRigidArea(new Dimension(0, 15)));
+
+        regPassLabel = new JLabel(ResourceManager.getString("field.password"));
+        regPassLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        regPassLabel.setForeground(TEXT_COLOR);
+        regPasswordField = createPasswordField();
+        formPanel.add(createLabeledField(regPassLabel, regPasswordField));
+        formPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+
+        registerButton = createPrimaryButton(ResourceManager.getString("register.button"));
+        registerButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        registerButton.addActionListener(e -> onRegisterClicked());
+        formPanel.add(registerButton);
+
+        formPanel.add(Box.createRigidArea(new Dimension(0, 25)));
+
+        // Селектор языка для этой карточки
+        formPanel.add(createLanguageSelectorFor(false));
+
+        mainPanel.add(formPanel, BorderLayout.CENTER);
+        return mainPanel;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  Селектор языка
+    //  forLogin=true  → сохраняем в languageComboLogin
+    //  forLogin=false → сохраняем в languageComboReg
+    // ─────────────────────────────────────────────────────────────────
+
+    private JPanel createLanguageSelectorFor(boolean forLogin) {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 5));
+        panel.setBackground(Color.WHITE);
+        panel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel label = new JLabel(ResourceManager.getString("language.title") + ":");
+        label.setFont(new Font("Arial", Font.PLAIN, 12));
+        label.setForeground(TEXT_COLOR);
+
+        if (forLogin) langLabelLogin = label;
+        else          langLabelReg   = label;
+
+        JComboBox<String> combo = new JComboBox<>(new String[]{
+                ResourceManager.getString("language.ru"),
+                ResourceManager.getString("language.nl"),
+                ResourceManager.getString("language.pl"),
+                ResourceManager.getString("language.en_IE")
+        });
+        combo.setFont(new Font("Arial", Font.PLAIN, 12));
+        combo.setBackground(Color.WHITE);
+        combo.setForeground(TEXT_COLOR);
+        combo.setFocusable(false);
+        combo.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        combo.setPreferredSize(new Dimension(180, 30));
+        combo.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+
+        // Сохраняем ссылку
+        if (forLogin) languageComboLogin = combo;
+        else          languageComboReg   = combo;
+
+        // Выставляем текущий язык
+        syncComboSelection(combo);
+
+        // Listener — меняет язык только если инициирован пользователем
+        combo.addActionListener(e -> {
+            if (isUpdating) return;
+            int idx = combo.getSelectedIndex();
+            Locale[] locales = {
+                    ResourceManager.RUSSIAN,
+                    ResourceManager.DUTCH,
+                    ResourceManager.POLISH,
+                    ResourceManager.ENGLISH_IRELAND
+            };
+            if (idx >= 0 && idx < locales.length) {
+                ResourceManager.setLocale(locales[idx]);
+            }
+        });
+
+        panel.add(label);
+        panel.add(combo);
         return panel;
     }
 
-    private JPanel createRegisterPanel(){
+    /** Синхронизирует выбранный элемент комбо с текущей локалью */
+    private void syncComboSelection(JComboBox<String> combo) {
+        Locale cur = ResourceManager.getCurrentLocale();
+        int idx = 0;
+        if      (cur.equals(ResourceManager.RUSSIAN))         idx = 0;
+        else if (cur.equals(ResourceManager.DUTCH))           idx = 1;
+        else if (cur.equals(ResourceManager.POLISH))          idx = 2;
+        else if (cur.equals(ResourceManager.ENGLISH_IRELAND)) idx = 3;
+        combo.setSelectedIndex(idx);
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  Смена языка: обновляем тексты на месте, ничего не пересоздаём
+    // ─────────────────────────────────────────────────────────────────
+
+    @Override
+    public void onLocaleChanged() {
+        SwingUtilities.invokeLater(() -> {
+            isUpdating = true; // блокируем listener'ы комбо
+
+            setTitle(ResourceManager.getString("app.title"));
+
+
+            // Заголовки карточек
+            if (loginTitleLabel    != null) loginTitleLabel.setText(ResourceManager.getString("login.button"));
+            if (loginSubtitleLabel != null) loginSubtitleLabel.setText(ResourceManager.getString("dialog.add.subtitle"));
+            if (registerTitleLabel    != null) registerTitleLabel.setText(ResourceManager.getString("register.button"));
+            if (registerSubtitleLabel != null) registerSubtitleLabel.setText(ResourceManager.getString("dialog.edit.subtitle"));
+
+            // Лейблы полей
+            if (loginFieldLabel != null) loginFieldLabel.setText(ResourceManager.getString("field.login"));
+            if (loginPassLabel  != null) loginPassLabel.setText(ResourceManager.getString("field.password"));
+            if (regFieldLabel   != null) regFieldLabel.setText(ResourceManager.getString("field.login"));
+            if (regPassLabel    != null) regPassLabel.setText(ResourceManager.getString("field.password"));
+
+            // Лейблы "Язык:"
+            if (langLabelLogin != null) langLabelLogin.setText(ResourceManager.getString("language.title") + ":");
+            if (langLabelReg   != null) langLabelReg.setText(ResourceManager.getString("language.title") + ":");
+
+            // Кнопки переключения карточек
+            if (switchToLoginBtn     != null) switchToLoginBtn.setText(ResourceManager.getString("login.button"));
+            if (switchToRegisterBtn  != null) switchToRegisterBtn.setText(ResourceManager.getString("register.button"));
+            if (regSwitchToLoginBtn  != null) regSwitchToLoginBtn.setText(ResourceManager.getString("login.button"));
+            if (regSwitchToRegisterBtn != null) regSwitchToRegisterBtn.setText(ResourceManager.getString("register.button"));
+
+            // Главные кнопки
+            if (loginButton    != null) loginButton.setText(ResourceManager.getString("login.button"));
+            if (registerButton != null) registerButton.setText(ResourceManager.getString("register.button"));
+
+            // Обновляем элементы обоих комбо и синхронизируем выбор
+            updateCombo(languageComboLogin);
+            updateCombo(languageComboReg);
+
+            isUpdating = false; // снимаем блокировку
+
+            revalidate();
+            repaint();
+        });
+    }
+
+    /** Обновляет текст элементов комбобокса без срабатывания ActionListener */
+    private void updateCombo(JComboBox<String> combo) {
+        if (combo == null) return;
+        combo.removeAllItems();
+        combo.addItem(ResourceManager.getString("language.ru"));
+        combo.addItem(ResourceManager.getString("language.nl"));
+        combo.addItem(ResourceManager.getString("language.pl"));
+        combo.addItem(ResourceManager.getString("language.en_IE"));
+        syncComboSelection(combo); // isUpdating=true, поэтому ActionListener не сработает
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  Вспомогательные методы создания компонентов
+    // ─────────────────────────────────────────────────────────────────
+
+    private JButton createSwitchButton(String text, boolean active) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Arial", Font.BOLD, 13));
+        button.setBackground(active ? PRIMARY_COLOR : new Color(240, 240, 240));
+        button.setForeground(active ? Color.WHITE : TEXT_COLOR);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setOpaque(true);
+        return button;
+    }
+
+    private JTextField createTextField() {
+        JTextField field = new JTextField(20);
+        field.setFont(new Font("Arial", Font.PLAIN, 14));
+        field.setBorder(new CompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 220, 220)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        ));
+        field.setMaximumSize(new Dimension(250, 42));
+        field.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return field;
+    }
+
+    private JPasswordField createPasswordField() {
+        JPasswordField field = new JPasswordField(20);
+        field.setFont(new Font("Arial", Font.PLAIN, 14));
+        field.setBorder(new CompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 220, 220)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        ));
+        field.setMaximumSize(new Dimension(250, 42));
+        field.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return field;
+    }
+
+    private JPanel createLabeledField(JLabel label, JComponent field) {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
-
-        JLabel title = new JLabel("OrgManager", JLabel.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 24));
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(title);
-        panel.add(Box.createRigidArea(new Dimension(0, 30)));
-
-        panel.add(createRegisterSwitchPanel());
-        panel.add(Box.createRigidArea(new Dimension(0, 30)));
-
-        JLabel loginLabel = new JLabel("Логин:");
-        loginLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        loginLabel.setFont(new Font("Arial", Font.PLAIN, 14));
-        panel.add(loginLabel);
-        panel.add(Box.createRigidArea(new Dimension(0, 5)));
-
-        regLoginField = new JTextField(20);
-        regLoginField.setMaximumSize(new Dimension(250, 40));
-        regLoginField.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(regLoginField);
-        panel.add(Box.createRigidArea(new Dimension(0, 15)));
-
-        JLabel passwordLabel = new JLabel("Пароль:");
-        passwordLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        passwordLabel.setFont(new Font("Arial", Font.PLAIN, 14));
-        panel.add(passwordLabel);
-        panel.add(Box.createRigidArea(new Dimension(0, 5)));
-
-        regPasswordField = new JPasswordField(20);
-        regPasswordField.setMaximumSize(new Dimension(250, 40));
-        regPasswordField.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(regPasswordField);
-        panel.add(Box.createRigidArea(new Dimension(0, 30)));
-
-        registerButton = new JButton("Зарегистрироваться");
-        registerButton.setMaximumSize(new Dimension(250, 40));
-        registerButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(registerButton);
-
-        return panel;
-    }
-
-    private JPanel createLoginSwitchPanel(){
-        JPanel panel = new JPanel(new GridLayout(1, 2));
-        panel.setMaximumSize(new Dimension(250, 40));
+        panel.setBackground(Color.WHITE);
         panel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        btnLoginSwitch1 = new JButton("Войти");
-        btnRegisterSwitch1 = new JButton("Регистрация");
-
-        panel.add(btnLoginSwitch1);
-        panel.add(btnRegisterSwitch1);
-
+        panel.setMaximumSize(new Dimension(250, 80));
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(label);
+        panel.add(Box.createRigidArea(new Dimension(0, 5)));
+        panel.add(field);
         return panel;
     }
 
-    private JPanel createRegisterSwitchPanel(){
-        JPanel panel = new JPanel(new GridLayout(1, 2));
-        panel.setMaximumSize(new Dimension(250, 40));
-        panel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        btnLoginSwitch2 = new JButton("Войти");
-        btnRegisterSwitch2 = new JButton("Регистрация");
-
-        panel.add(btnLoginSwitch2);
-        panel.add(btnRegisterSwitch2);
-
-        return panel;
+    private JButton createPrimaryButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Arial", Font.BOLD, 14));
+        button.setBackground(PRIMARY_COLOR);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setMaximumSize(new Dimension(250, 45));
+        button.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent e) { button.setBackground(PRIMARY_DARK); }
+            public void mouseExited(MouseEvent e)  { button.setBackground(PRIMARY_COLOR); }
+        });
+        return button;
     }
 
-    private void setUpListener(){
-        loginButton.addActionListener(e -> onLoginClicked());
+    // ─────────────────────────────────────────────────────────────────
+    //  Логика входа / регистрации
+    // ─────────────────────────────────────────────────────────────────
 
-        registerButton.addActionListener(e -> onRegisterClicked());
-
-        btnLoginSwitch1.addActionListener(e -> cardLayout.show(cardsPanel, "login"));
-        btnRegisterSwitch1.addActionListener(e -> cardLayout.show(cardsPanel, "register"));
-
-        btnLoginSwitch2.addActionListener(e -> cardLayout.show(cardsPanel, "login"));
-        btnRegisterSwitch2.addActionListener(e -> cardLayout.show(cardsPanel, "register"));
-    }
-
-
-    private void onLoginClicked(){
-        String login = loginField.getText();
+    private void onLoginClicked() {
+        String login    = loginField.getText();
         String password = new String(passwordField.getPassword());
 
-        if (login.isEmpty() || password.isEmpty()){
-            JOptionPane.showMessageDialog(this, "Введите логин и пароль");
+        if (login.isEmpty() || password.isEmpty()) {
+            showError(ResourceManager.getString("error.empty.login"));
             return;
         }
 
         Request request = new Request("login", login + " " + password, null);
         try {
             Response response = clientNetworkManager.sendRequest(request);
+            if (response == null) { showError(ResourceManager.getString("error.server")); return; }
 
-            if (response == null){
-                JOptionPane.showMessageDialog(this, "Нет ответа от сервера");
-                return;
-            }
-
-            if (response.isSuccess()){
+            if (response.isSuccess()) {
                 User user = response.getUser();
                 MainWindow mainWindow = new MainWindow(user, clientNetworkManager);
                 mainWindow.setVisible(true);
                 this.dispose();
-
             } else {
-                JOptionPane.showMessageDialog(this,
-                        "Ошибка: " + response.getMessage());
+                showError(ResourceManager.getString("error.title") + ": " + response.getMessage());
                 passwordField.setText("");
             }
-
-
         } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "Ошибка подключения к серверу");
-        } catch (ClassNotFoundException e){
-            JOptionPane.showMessageDialog(this, "Ошибка передачи данных");
+            showError(ResourceManager.getString("error.server"));
+        } catch (ClassNotFoundException e) {
+            showError(ResourceManager.getString("error.data"));
         }
     }
 
-
-    private void onRegisterClicked(){
-        String login = regLoginField.getText();
+    private void onRegisterClicked() {
+        String login    = regLoginField.getText();
         String password = new String(regPasswordField.getPassword());
 
-        if (login.isEmpty() || password.isEmpty()){
-            JOptionPane.showMessageDialog(this, "Логин и пароль не могут быть пустыми");
+        if (login.isEmpty() || password.isEmpty()) {
+            showError(ResourceManager.getString("error.empty.password"));
             return;
         }
 
         Request request = new Request("register", login + " " + password, null);
         try {
             Response response = clientNetworkManager.sendRequest(request);
-
-            if (response == null){
-                JOptionPane.showMessageDialog(this,"Нет ответа от сервера");
-                return;
-            }
+            if (response == null) { showError(ResourceManager.getString("error.server")); return; }
 
             if (response.isSuccess()) {
-                JOptionPane.showMessageDialog(this, "Регистрация успешна! Теперь войдите");
-
+                showSuccess(ResourceManager.getString("success.registered"));
                 regLoginField.setText("");
                 regPasswordField.setText("");
             } else {
-                JOptionPane.showMessageDialog(this, "Ошибка: " + response.getMessage());
+                showError(ResourceManager.getString("error.title") + ": " + response.getMessage());
             }
-        } catch (IOException | ClassNotFoundException e){
-            JOptionPane.showMessageDialog(this, "Ошибка подключения к серверу");
+        } catch (IOException | ClassNotFoundException e) {
+            showError(ResourceManager.getString("error.server"));
         }
     }
 
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message,
+                ResourceManager.getString("error.title"), JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void showSuccess(String message) {
+        JOptionPane.showMessageDialog(this, message,
+                ResourceManager.getString("success.title"), JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    @Override
+    public void dispose() {
+        ResourceManager.removeLocaleChangeListener(this);
+        super.dispose();
+    }
 }
