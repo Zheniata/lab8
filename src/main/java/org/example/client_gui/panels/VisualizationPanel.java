@@ -312,18 +312,15 @@ public class VisualizationPanel extends JPanel implements ResourceManager.Locale
         panel.add(rowPanel, gbc);
     }
 
-    // ─── Локализация ────────────────────────────────────────────────────
     @Override
     public void onLocaleChanged() {
-        // Все строки берутся из ResourceManager прямо в paintComponent и
-        // showOrganizationInfo, поэтому достаточно перерисовать панель.
         SwingUtilities.invokeLater(() -> {
             repaint();
             revalidate();
         });
     }
 
-    /** Отписываемся от ResourceManager когда панель убирается из иерархии. */
+
     @Override
     public void removeNotify() {
         super.removeNotify();

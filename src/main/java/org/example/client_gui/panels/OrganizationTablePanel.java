@@ -24,7 +24,7 @@ public class OrganizationTablePanel extends JPanel implements ResourceManager.Lo
     private JButton applyFilterBtn;
     private JButton resetFilterBtn;
 
-    // Поля для обновления текстов при смене локали
+
     private JLabel headerLabel;
     private JLabel sortLabel;
     private JLabel filterLabel;
@@ -135,7 +135,6 @@ public class OrganizationTablePanel extends JPanel implements ResourceManager.Lo
     private Comparator<Organization> getComparator(String column, boolean ascending) {
         Comparator<Organization> comparator;
 
-        // Сравниваем по переведённому значению из бандла — тогда работает на любом языке
         if (column == null || column.equals(ResourceManager.getString("table.header.id"))) {
             comparator = Comparator.comparingLong(Organization::getId);
         } else if (column.equals(ResourceManager.getString("table.header.name"))) {
@@ -301,26 +300,24 @@ public class OrganizationTablePanel extends JPanel implements ResourceManager.Lo
         return mainPanel;
     }
 
-    // ─── Локализация ────────────────────────────────────────────────────
     @Override
     public void onLocaleChanged() {
         SwingUtilities.invokeLater(() -> {
-            // Лейблы
             if (headerLabel != null) headerLabel.setText(ResourceManager.getString("table.title"));
             if (sortLabel   != null) sortLabel.setText(ResourceManager.getString("control.sort"));
             if (filterLabel != null) filterLabel.setText(ResourceManager.getString("control.filter"));
 
-            // Тултипы полей фильтра
+
             if (filterTurnoverMin != null)
                 filterTurnoverMin.setToolTipText(ResourceManager.getString("control.filter.min"));
             if (filterTurnoverMax != null)
                 filterTurnoverMax.setToolTipText(ResourceManager.getString("control.filter.max"));
 
-            // Кнопки
+
             if (applyFilterBtn != null) applyFilterBtn.setText(ResourceManager.getString("control.apply"));
             if (resetFilterBtn != null) resetFilterBtn.setText(ResourceManager.getString("control.reset"));
 
-            // Комбобокс сортировки по колонке — пересоздаём элементы, сохраняя выбранный индекс
+
             if (sortColumnCombo != null) {
                 int selectedIdx = sortColumnCombo.getSelectedIndex();
                 sortColumnCombo.removeAllItems();
@@ -336,7 +333,6 @@ public class OrganizationTablePanel extends JPanel implements ResourceManager.Lo
                     sortColumnCombo.setSelectedIndex(selectedIdx);
             }
 
-            // Комбобокс порядка сортировки
             if (sortOrderCombo != null) {
                 int selectedIdx = sortOrderCombo.getSelectedIndex();
                 sortOrderCombo.removeAllItems();
@@ -346,7 +342,6 @@ public class OrganizationTablePanel extends JPanel implements ResourceManager.Lo
                     sortOrderCombo.setSelectedIndex(selectedIdx);
             }
 
-            // Заголовки колонок таблицы
             if (tableModel != null) {
                 tableModel.setColumnIdentifiers(new String[]{
                         ResourceManager.getString("table.header.id"),

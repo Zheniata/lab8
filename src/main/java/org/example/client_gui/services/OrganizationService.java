@@ -80,7 +80,7 @@ public class OrganizationService {
 
     public List<Organization> sortById(List<Organization> organizations) {
         return organizations.stream()
-                .sorted(Comparator.comparing(Organization::getId))  // ← Только по ID!
+                .sorted(Comparator.comparing(Organization::getId))
                 .collect(Collectors.toList());
     }
 }

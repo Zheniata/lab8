@@ -21,11 +21,10 @@ public class ResourceManager {
 
     private static void loadBundle() {
         try {
-            ResourceBundle.clearCache(); // сброс кеша — без этого Java возвращает старый бандл
+            ResourceBundle.clearCache();
             bundle = ResourceBundle.getBundle("bundles.messages", currentLocale);
-            System.out.println("✓ Bundle loaded for locale: " + currentLocale);
         } catch (Exception e) {
-            System.err.println("✗ FAILED to load bundle: " + e.getMessage());
+            System.err.println("Ошибка локализации: " + e.getMessage());
         }
     }
 
@@ -73,7 +72,6 @@ public class ResourceManager {
     }
 
     private static void notifyListeners() {
-        // копируем список, чтобы избежать ConcurrentModificationException
         List<LocaleChangeListener> copy = new ArrayList<>(listeners);
         for (LocaleChangeListener listener : copy) {
             try {

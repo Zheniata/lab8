@@ -11,18 +11,18 @@ import org.example.common.User;
 import org.example.common.models.Organization;
 
 import javax.swing.*;
+import javax.swing.Timer;
 import java.awt.*;
-import java.io.IOException;
 import java.util.*;
 import java.util.Locale;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class MainWindow extends JFrame implements ResourceManager.LocaleChangeListener {
 
     User currentUser;
     PriorityQueue<Organization> organizations;
     private OrganizationService organizationService;
+    private Timer refreshTimer;
 
     private OrganizationTablePanel tablePanel;
     private VisualizationPanel vizPanel;
@@ -36,7 +36,7 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
     private JButton removeButton;
     private JButton logoutButton;
 
-    // --- Смена языка ---
+
     private JComboBox<String> languageCombo;
     private JLabel langLabel;
     private boolean isUpdating = false;
@@ -61,9 +61,14 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
 
         initComponents();
         loadOrganizationsFromServer();
+        startAutoRefresh();
 
         ResourceManager.addLocaleChangeListener(this);
     }
+
+    /**
+     * Формирует основную разметку окна
+     */
 
     private void initComponents(){
         JSplitPane mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
@@ -78,6 +83,24 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
 
         this.add(mainSplit, BorderLayout.CENTER);
     }
+
+    private void startAutoRefresh() {
+        refreshTimer = new Timer(3000, e -> {
+            try {
+                List<Organization> fresh = organizationService.loadAll();
+                organizations.clear();
+                organizations.addAll(fresh);
+                SwingUtilities.invokeLater(this::refreshDisplay);
+            } catch (Exception ex) {
+            }
+        });
+        refreshTimer.start();
+    }
+
+    /**
+     * Создаёт и настраивает левую боковую панель с навигацией, действиями и переключателем языка.
+     * @return настроенная панель
+     */
 
     private JPanel createSidebarPanel(){
         JPanel panel = new JPanel();
@@ -142,55 +165,39 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         panel.add(logoutButton);
         panel.add(Box.createRigidArea(new Dimension(0, 30)));
 
-        // --- Смена языка ---
-        langLabel = new JLabel(ResourceManager.getString("language.title") + ":");
-        langLabel.setFont(new Font("Arial", Font.PLAIN, 11));
-        langLabel.setForeground(new Color(150, 150, 150));
-        langLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.add(langLabel);
-        panel.add(Box.createRigidArea(new Dimension(0, 6)));
-
-        languageCombo = new JComboBox<>(new String[]{
-                ResourceManager.getString("language.ru"),
-                ResourceManager.getString("language.nl"),
-                ResourceManager.getString("language.pl"),
-                ResourceManager.getString("language.en_IE")
-        });
-        languageCombo.setFont(new Font("Arial", Font.PLAIN, 12));
-        languageCombo.setMaximumSize(new Dimension(180, 32));
-        languageCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        syncComboSelection(languageCombo);
-        languageCombo.addActionListener(e -> {
-            if (isUpdating) return;
-            int idx = languageCombo.getSelectedIndex();
-            Locale[] locales = {
-                    ResourceManager.RUSSIAN,
-                    ResourceManager.DUTCH,
-                    ResourceManager.POLISH,
-                    ResourceManager.ENGLISH_IRELAND
-            };
-            if (idx >= 0 && idx < locales.length) {
-                ResourceManager.setLocale(locales[idx]);
-            }
-        });
-        panel.add(languageCombo);
-        panel.add(Box.createVerticalGlue());
+        panel.add(Box.createRigidArea(new Dimension(0, 20)));
+        panel.add(createLanguageSelector());
 
         return panel;
     }
 
-    /** Устанавливает выбранный элемент комбо по текущей локали, не вызывая ActionListener */
+    /**
+     * Синхронизирует выбранный элемент в комбобоксе языков с текущей локалью.
+     * @param combo комбобокс выбора языка
+     */
+
     private void syncComboSelection(JComboBox<String> combo) {
         isUpdating = true;
         Locale cur = ResourceManager.getCurrentLocale();
-        if      (cur.equals(ResourceManager.RUSSIAN))        combo.setSelectedIndex(0);
-        else if (cur.equals(ResourceManager.DUTCH))          combo.setSelectedIndex(1);
-        else if (cur.equals(ResourceManager.POLISH))         combo.setSelectedIndex(2);
-        else if (cur.equals(ResourceManager.ENGLISH_IRELAND)) combo.setSelectedIndex(3);
+        if (cur.equals(ResourceManager.RUSSIAN)){
+            combo.setSelectedIndex(0);
+        }
+        else if (cur.equals(ResourceManager.DUTCH)){
+            combo.setSelectedIndex(1);
+        }
+        else if (cur.equals(ResourceManager.POLISH)){
+            combo.setSelectedIndex(2);
+        }
+        else if (cur.equals(ResourceManager.ENGLISH_IRELAND)) {
+            combo.setSelectedIndex(3);
+        }
         isUpdating = false;
     }
 
-    /** Пересоздаёт элементы комбо с переведёнными названиями и синхронизирует выбор */
+    /**
+     * Обновляет элементы комбобокса языков и восстанавливает корректное выделение после смены локали.
+     */
+
     private void updateCombo() {
         if (languageCombo == null) return;
         isUpdating = true;
@@ -232,6 +239,11 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         return button;
     }
 
+    /**
+     * Создаёт правую контентную панель и размещает в ней таблицу организаций.
+     * @return настроенная контентная панель
+     */
+
     private JButton createActionButton(String text) {
         JButton button = new JButton(text);
         button.setFont(new Font("Arial", Font.PLAIN, 13));
@@ -262,6 +274,10 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         panel.add(tablePanel, BorderLayout.CENTER);
         return panel;
     }
+
+    /**
+     * Загружает список организаций с сервера, обновляет локальную коллекцию и перерисовывает таблицу.
+     */
 
     private void loadOrganizationsFromServer() {
         try {
@@ -596,6 +612,10 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         }
     }
 
+    /**
+     * Переключает правую панель в режим табличного отображения и обновляет подсветку кнопок.
+     */
+
     private void switchToListView() {
         isTableView = true;
 
@@ -620,6 +640,10 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         vizButton.setBackground(null);
     }
 
+    /**
+     * Переключает правую панель в режим визуализации и обновляет подсветку кнопок.
+     */
+
     private void switchToVisualizationView() {
         isTableView = false;
 
@@ -641,6 +665,10 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         vizButton.setBackground(new Color(220, 235, 250));
         listButton.setBackground(null);
     }
+
+    /**
+     * Обновляет данные (таблица или визуализация).
+     */
 
     private void refreshDisplay() {
         if (isTableView && tablePanel != null) {
@@ -987,8 +1015,6 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
             editButton.setText(ResourceManager.getString("actions.edit"));
             removeButton.setText(ResourceManager.getString("actions.remove"));
             logoutButton.setText(ResourceManager.getString("actions.logout"));
-
-            // Обновляем лейбл и комбобокс смены языка
             if (langLabel != null)
                 langLabel.setText(ResourceManager.getString("language.title") + ":");
             updateCombo();
@@ -997,6 +1023,10 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
             repaint();
         });
     }
+
+    /**
+     * Вспомогательный метод для обхода и обновления текстов в сайдбаре (резервный механизм).
+     */
 
     private void updateSidebarTexts() {
         Component[] components = getContentPane().getComponents();
@@ -1010,6 +1040,11 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
             }
         }
     }
+
+    /**
+     * Рекурсивно проходит по контейнеру и обновляет локализованные тексты у JLabel, JButton и JComboBox.
+     * @param container родительский контейнер для обхода
+     */
 
     private void updateComponentTexts(Container container) {
         for (Component comp : container.getComponents()) {
@@ -1062,8 +1097,62 @@ public class MainWindow extends JFrame implements ResourceManager.LocaleChangeLi
         }
     }
 
+    /**
+     * Создаёт панель выбора языка с комбобоксом и привязкой к ResourceManager.
+     * @return настроенная панель выбора языка
+     */
+
+    private JPanel createLanguageSelector() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 8));
+        panel.setBackground(new Color(250, 250, 250));
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel langLabel = new JLabel(ResourceManager.getString("language.title") + ": ");
+        langLabel.setFont(new Font("Arial", Font.PLAIN, 11));
+        langLabel.setForeground(new Color(150, 150, 150));
+
+        JComboBox<String> languageCombo = new JComboBox<>(new String[]{
+                ResourceManager.getString("language.ru"),
+                ResourceManager.getString("language.nl"),
+                ResourceManager.getString("language.pl"),
+                ResourceManager.getString("language.en_IE")
+        });
+
+
+        languageCombo.setFont(new Font("Arial", Font.PLAIN, 13));
+        languageCombo.setBackground(Color.WHITE);
+        languageCombo.setForeground(new Color(60, 60, 60));
+        languageCombo.setFocusable(false);
+        languageCombo.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        languageCombo.setPreferredSize(new Dimension(180, 30));
+        languageCombo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 220, 220)),
+                BorderFactory.createEmptyBorder(2, 8, 2, 8)
+        ));
+
+
+        Locale current = ResourceManager.getCurrentLocale();
+        if (current.equals(ResourceManager.RUSSIAN)) languageCombo.setSelectedIndex(0);
+        else if (current.equals(ResourceManager.DUTCH)) languageCombo.setSelectedIndex(1);
+        else if (current.equals(ResourceManager.POLISH)) languageCombo.setSelectedIndex(2);
+        else languageCombo.setSelectedIndex(3);
+
+        languageCombo.addActionListener(e -> {
+            Locale[] locales = {ResourceManager.RUSSIAN, ResourceManager.DUTCH,
+                    ResourceManager.POLISH, ResourceManager.ENGLISH_IRELAND};
+            ResourceManager.setLocale(locales[languageCombo.getSelectedIndex()]);
+        });
+
+        panel.add(langLabel);
+        panel.add(languageCombo);
+        return panel;
+    }
+
     @Override
     public void dispose() {
+        if (refreshTimer != null) {
+            refreshTimer.stop();
+        }
         ResourceManager.removeLocaleChangeListener(this);
         super.dispose();
     }

@@ -16,13 +16,11 @@ import java.util.Locale;
 
 public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeListener {
 
-    // --- Поля ввода ---
     private JTextField loginField;
     private JPasswordField passwordField;
     private JTextField regLoginField;
     private JPasswordField regPasswordField;
 
-    // --- Кнопки ---
     private JButton loginButton;
     private JButton registerButton;
     private JButton switchToLoginBtn;
@@ -30,7 +28,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
     private JButton regSwitchToLoginBtn;
     private JButton regSwitchToRegisterBtn;
 
-    // --- Лейблы (нужны для обновления текста без пересоздания) ---
     private JLabel loginTitleLabel;
     private JLabel loginSubtitleLabel;
     private JLabel registerTitleLabel;
@@ -39,23 +36,19 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
     private JLabel loginPassLabel;
     private JLabel regFieldLabel;
     private JLabel regPassLabel;
-    private JLabel langLabelLogin;   // лейбл "Язык:" на панели входа
-    private JLabel langLabelReg;     // лейбл "Язык:" на панели регистрации
+    private JLabel langLabelLogin;
+    private JLabel langLabelReg;
 
-    // --- Два отдельных комбо, по одному на каждую карточку ---
     private JComboBox<String> languageComboLogin;
     private JComboBox<String> languageComboReg;
 
-    // --- Layout ---
     private CardLayout cardLayout;
     private JPanel cardsPanel;
     private JPanel loginSwitchPanel;
     private JPanel registerSwitchPanel;
 
-    // --- Сеть ---
     private ClientNetworkManager clientNetworkManager;
 
-    // --- Флаг: мы сами меняем комбо, не пользователь ---
     private boolean isUpdating = false;
 
     private static final Color PRIMARY_COLOR = new Color(52, 152, 219);
@@ -69,7 +62,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setResizable(false);
 
-        // Подключение к серверу — в фоне, чтобы не блокировать UI
         this.clientNetworkManager = new ClientNetworkManager("localhost", 12345);
         new Thread(() -> {
             clientNetworkManager.connect();
@@ -92,9 +84,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         this.add(cardsPanel);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Инициализация
-    // ─────────────────────────────────────────────────────────────────
 
     private void initComponents() {
         createSwitchButtons();
@@ -104,7 +93,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
     }
 
     private void createSwitchButtons() {
-        // Кнопки на карточке ВХОДА
         switchToLoginBtn = createSwitchButton(ResourceManager.getString("login.button"), true);
         switchToLoginBtn.addActionListener(e -> cardLayout.show(cardsPanel, "login"));
 
@@ -118,7 +106,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         loginSwitchPanel.add(switchToLoginBtn);
         loginSwitchPanel.add(switchToRegisterBtn);
 
-        // Кнопки на карточке РЕГИСТРАЦИИ
         regSwitchToLoginBtn = createSwitchButton(ResourceManager.getString("login.button"), false);
         regSwitchToLoginBtn.addActionListener(e -> cardLayout.show(cardsPanel, "login"));
 
@@ -133,15 +120,11 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         registerSwitchPanel.add(regSwitchToRegisterBtn);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Панель входа
-    // ─────────────────────────────────────────────────────────────────
 
     private JPanel createLoginPanel() {
         JPanel mainPanel = new JPanel(new BorderLayout());
         mainPanel.setBackground(Color.WHITE);
 
-        // Заголовок
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(PRIMARY_COLOR);
         headerPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
@@ -151,14 +134,14 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         loginTitleLabel.setForeground(Color.WHITE);
         headerPanel.add(loginTitleLabel, BorderLayout.NORTH);
 
-        loginSubtitleLabel = new JLabel(ResourceManager.getString("dialog.add.subtitle"));
+        loginSubtitleLabel = new JLabel(ResourceManager.getString("dialog.login"));
         loginSubtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
         loginSubtitleLabel.setForeground(new Color(255, 255, 255, 200));
         headerPanel.add(loginSubtitleLabel, BorderLayout.SOUTH);
 
         mainPanel.add(headerPanel, BorderLayout.NORTH);
 
-        // Форма
+
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
         formPanel.setBackground(Color.WHITE);
@@ -188,16 +171,12 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
 
         formPanel.add(Box.createRigidArea(new Dimension(0, 25)));
 
-        // Селектор языка для этой карточки
         formPanel.add(createLanguageSelectorFor(true));
 
         mainPanel.add(formPanel, BorderLayout.CENTER);
         return mainPanel;
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Панель регистрации
-    // ─────────────────────────────────────────────────────────────────
 
     private JPanel createRegisterPanel() {
         JPanel mainPanel = new JPanel(new BorderLayout());
@@ -207,12 +186,12 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         headerPanel.setBackground(PRIMARY_COLOR);
         headerPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
 
-        registerTitleLabel = new JLabel(ResourceManager.getString("register.button"));
+        registerTitleLabel = new JLabel(ResourceManager.getString("register.button2"));
         registerTitleLabel.setFont(new Font("Arial", Font.BOLD, 24));
         registerTitleLabel.setForeground(Color.WHITE);
         headerPanel.add(registerTitleLabel, BorderLayout.NORTH);
 
-        registerSubtitleLabel = new JLabel(ResourceManager.getString("dialog.edit.subtitle"));
+        registerSubtitleLabel = new JLabel(ResourceManager.getString("dialog.register"));
         registerSubtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
         registerSubtitleLabel.setForeground(new Color(255, 255, 255, 200));
         headerPanel.add(registerSubtitleLabel, BorderLayout.SOUTH);
@@ -247,19 +226,12 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         formPanel.add(registerButton);
 
         formPanel.add(Box.createRigidArea(new Dimension(0, 25)));
-
-        // Селектор языка для этой карточки
         formPanel.add(createLanguageSelectorFor(false));
 
         mainPanel.add(formPanel, BorderLayout.CENTER);
         return mainPanel;
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Селектор языка
-    //  forLogin=true  → сохраняем в languageComboLogin
-    //  forLogin=false → сохраняем в languageComboReg
-    // ─────────────────────────────────────────────────────────────────
 
     private JPanel createLanguageSelectorFor(boolean forLogin) {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 5));
@@ -287,14 +259,13 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         combo.setPreferredSize(new Dimension(180, 30));
         combo.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
 
-        // Сохраняем ссылку
+
         if (forLogin) languageComboLogin = combo;
         else          languageComboReg   = combo;
 
-        // Выставляем текущий язык
+
         syncComboSelection(combo);
 
-        // Listener — меняет язык только если инициирован пользователем
         combo.addActionListener(e -> {
             if (isUpdating) return;
             int idx = combo.getSelectedIndex();
@@ -314,7 +285,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         return panel;
     }
 
-    /** Синхронизирует выбранный элемент комбо с текущей локалью */
     private void syncComboSelection(JComboBox<String> combo) {
         Locale cur = ResourceManager.getCurrentLocale();
         int idx = 0;
@@ -325,56 +295,47 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         combo.setSelectedIndex(idx);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Смена языка: обновляем тексты на месте, ничего не пересоздаём
-    // ─────────────────────────────────────────────────────────────────
 
     @Override
     public void onLocaleChanged() {
         SwingUtilities.invokeLater(() -> {
-            isUpdating = true; // блокируем listener'ы комбо
+            isUpdating = true;
 
             setTitle(ResourceManager.getString("app.title"));
 
 
-            // Заголовки карточек
             if (loginTitleLabel    != null) loginTitleLabel.setText(ResourceManager.getString("login.button"));
-            if (loginSubtitleLabel != null) loginSubtitleLabel.setText(ResourceManager.getString("dialog.add.subtitle"));
+            if (loginSubtitleLabel != null) loginSubtitleLabel.setText(ResourceManager.getString("dialog.login"));
             if (registerTitleLabel    != null) registerTitleLabel.setText(ResourceManager.getString("register.button"));
-            if (registerSubtitleLabel != null) registerSubtitleLabel.setText(ResourceManager.getString("dialog.edit.subtitle"));
+            if (registerSubtitleLabel != null) registerSubtitleLabel.setText(ResourceManager.getString("dialog.register"));
 
-            // Лейблы полей
             if (loginFieldLabel != null) loginFieldLabel.setText(ResourceManager.getString("field.login"));
             if (loginPassLabel  != null) loginPassLabel.setText(ResourceManager.getString("field.password"));
             if (regFieldLabel   != null) regFieldLabel.setText(ResourceManager.getString("field.login"));
             if (regPassLabel    != null) regPassLabel.setText(ResourceManager.getString("field.password"));
 
-            // Лейблы "Язык:"
             if (langLabelLogin != null) langLabelLogin.setText(ResourceManager.getString("language.title") + ":");
             if (langLabelReg   != null) langLabelReg.setText(ResourceManager.getString("language.title") + ":");
 
-            // Кнопки переключения карточек
             if (switchToLoginBtn     != null) switchToLoginBtn.setText(ResourceManager.getString("login.button"));
             if (switchToRegisterBtn  != null) switchToRegisterBtn.setText(ResourceManager.getString("register.button"));
             if (regSwitchToLoginBtn  != null) regSwitchToLoginBtn.setText(ResourceManager.getString("login.button"));
             if (regSwitchToRegisterBtn != null) regSwitchToRegisterBtn.setText(ResourceManager.getString("register.button"));
 
-            // Главные кнопки
             if (loginButton    != null) loginButton.setText(ResourceManager.getString("login.button"));
             if (registerButton != null) registerButton.setText(ResourceManager.getString("register.button"));
 
-            // Обновляем элементы обоих комбо и синхронизируем выбор
             updateCombo(languageComboLogin);
             updateCombo(languageComboReg);
 
-            isUpdating = false; // снимаем блокировку
+            isUpdating = false;
 
             revalidate();
             repaint();
         });
     }
 
-    /** Обновляет текст элементов комбобокса без срабатывания ActionListener */
+
     private void updateCombo(JComboBox<String> combo) {
         if (combo == null) return;
         combo.removeAllItems();
@@ -384,10 +345,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         combo.addItem(ResourceManager.getString("language.en_IE"));
         syncComboSelection(combo); // isUpdating=true, поэтому ActionListener не сработает
     }
-
-    // ─────────────────────────────────────────────────────────────────
-    //  Вспомогательные методы создания компонентов
-    // ─────────────────────────────────────────────────────────────────
 
     private JButton createSwitchButton(String text, boolean active) {
         JButton button = new JButton(text);
@@ -455,9 +412,6 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
         return button;
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Логика входа / регистрации
-    // ─────────────────────────────────────────────────────────────────
 
     private void onLoginClicked() {
         String login    = loginField.getText();
@@ -514,6 +468,7 @@ public class LoginWindow extends JFrame implements ResourceManager.LocaleChangeL
             showError(ResourceManager.getString("error.server"));
         }
     }
+
 
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message,
